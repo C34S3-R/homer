@@ -97,7 +97,7 @@ services:
         icon: "fa-solid fa-graduation-cap"
         subtitle: "Timetable, focus timer, app + Wi-Fi blocking - tap to install the Android app"
         tag: "study"
-        url: "http://192.168.254.175:8005/nerdy.apk"
+        url: "https://delllatitude-e6410.tailc3384f.ts.net/nerdy/nerdy.apk"
   - name: "Media"
     icon: "fas fa-clapperboard"
     items:
