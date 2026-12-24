@@ -1048,6 +1048,48 @@ body:has(.nx-shell)::after {
   }
 }
 
+#app .nx-shell .nx-diagnose {
+  position: absolute;
+  right: 10px;
+  bottom: 9px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  color: #fca5a5;
+  font-family: inherit;
+  font-size: 0.62rem;
+  font-weight: 600;
+  line-height: 1.2;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
+
+  &:hover {
+    color: #fecaca;
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.45);
+  }
+
+  i {
+    font-size: 0.58rem;
+  }
+}
+
+#app .nx-shell .nx-service-card:has(.nx-diagnose) .card-content {
+  padding-bottom: 34px;
+}
+
+#app .nx-shell.is-compact .nx-service-card:has(.nx-diagnose) .card-content {
+  padding-bottom: 30px;
+}
+
 #app .nx-shell.is-compact .card .card-content {
   min-height: 84px;
   padding: 12px 14px;
@@ -1270,6 +1312,191 @@ body:has(.nx-shell)::after {
       transform: translateX(17px);
     }
   }
+}
+
+#app .nx-shell .nx-diag-card {
+  width: min(560px, 100%);
+}
+
+#app .nx-shell .nx-diag-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 0 6px;
+  color: var(--nx-muted);
+  font-size: 0.76rem;
+}
+
+#app .nx-shell .nx-diag-error {
+  padding: 10px 12px;
+  margin-top: 14px;
+  color: #fecaca;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  border-radius: 10px;
+}
+
+#app .nx-shell .nx-diag-summary {
+  padding: 10px 12px;
+  margin: 14px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  border: 1px solid var(--nx-border);
+  border-radius: 10px;
+
+  &.is-ok {
+    color: #bbf7d0;
+    background: rgba(34, 197, 94, 0.1);
+    border-color: rgba(34, 197, 94, 0.26);
+  }
+
+  &.is-bad {
+    color: #fecaca;
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.28);
+  }
+}
+
+#app .nx-shell .nx-diag-checks {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    > div {
+      min-width: 0;
+    }
+
+    strong {
+      display: block;
+      color: var(--nx-text);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    span:not(.nx-diag-dot) {
+      display: block;
+      color: var(--nx-muted);
+      font-size: 0.7rem;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+#app .nx-shell .nx-diag-dot {
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  margin-top: 4px;
+  background: var(--nx-muted);
+  border-radius: 50%;
+}
+
+#app .nx-shell .nx-diag-checks li.is-ok .nx-diag-dot {
+  background: var(--nx-ok);
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.16);
+}
+
+#app .nx-shell .nx-diag-checks li.is-bad .nx-diag-dot {
+  background: var(--nx-bad);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.16);
+}
+
+#app .nx-shell .nx-diag-checks li.is-warn .nx-diag-dot {
+  background: var(--nx-warn);
+}
+
+#app .nx-shell .nx-diag-checks li.is-info .nx-diag-dot {
+  background: var(--nx-accent);
+}
+
+#app .nx-shell .nx-diag-hint {
+  margin: 8px 0 0;
+  color: var(--nx-muted);
+  font-size: 0.7rem;
+}
+
+#app .nx-shell .nx-diag-unit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+  margin-top: 12px;
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid var(--nx-border);
+  border-radius: 10px;
+
+  strong {
+    display: block;
+    color: var(--nx-text);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  span {
+    display: block;
+    color: var(--nx-muted);
+    font-size: 0.7rem;
+  }
+
+  small {
+    display: block;
+    margin-top: 2px;
+    color: var(--nx-dim);
+    font-size: 0.66rem;
+  }
+}
+
+#app .nx-shell .nx-diag-logs {
+  max-height: 150px;
+  padding: 8px 10px;
+  margin: 0;
+  overflow: auto;
+  color: #cbd5e1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.64rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: rgba(2, 6, 23, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  border-radius: 8px;
+}
+
+#app .nx-shell .nx-diag-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+
+  .nx-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 0;
+  }
+}
+
+#app .nx-shell .nx-diag-message {
+  color: var(--nx-muted);
+  font-size: 0.7rem;
+  overflow-wrap: anywhere;
 }
 
 #app .nx-shell .nx-sidebar-backdrop {

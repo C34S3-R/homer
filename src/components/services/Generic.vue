@@ -78,6 +78,17 @@
       >
         <i :class="isFavorite ? 'fas fa-star' : 'far fa-star'" aria-hidden="true"></i>
       </button>
+      <button
+        v-if="serviceState === 'offline' && item.url"
+        type="button"
+        class="nx-diagnose"
+        title="Diagnose this offline service"
+        :aria-label="`Diagnose ${item.name}`"
+        @click.stop.prevent="openDiagnosis"
+      >
+        <i class="fas fa-stethoscope" aria-hidden="true"></i>
+        <span>Diagnose</span>
+      </button>
     </div>
   </div>
 </template>
@@ -92,6 +103,7 @@ export default {
     serviceStatus: { default: () => () => ({}) },
     favorites: { default: () => () => [] },
     toggleFavorite: { default: null },
+    diagnoseService: { default: null },
   },
   computed: {
     mediaClass: function () {
@@ -118,6 +130,11 @@ export default {
     toggleFav: function () {
       if (typeof this.toggleFavorite === "function") {
         this.toggleFavorite(this.item.name);
+      }
+    },
+    openDiagnosis: function () {
+      if (typeof this.diagnoseService === "function") {
+        this.diagnoseService(this.item);
       }
     },
   },

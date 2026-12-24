@@ -415,6 +415,102 @@
           </div>
         </section>
       </div>
+
+      <div
+        v-if="diagnosisOpen"
+        class="nx-modal"
+        role="presentation"
+        @click.self="closeDiagnosis"
+      >
+        <section
+          class="nx-modal-card nx-diag-card"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Service diagnosis"
+        >
+          <header class="nx-modal-head">
+            <div>
+              <strong>{{ diagnosisName || 'Service diagnosis' }}</strong>
+              <span>Offline service diagnosis</span>
+            </div>
+            <button
+              type="button"
+              class="nx-icon-btn"
+              aria-label="Close diagnosis"
+              @click="closeDiagnosis"
+            >
+              <i class="fas fa-xmark"></i>
+            </button>
+          </header>
+
+          <div v-if="diagnosisLoading" class="nx-diag-loading">
+            <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
+            <span>Checking endpoint and local services…</span>
+          </div>
+          <div v-else-if="diagnosisError" class="nx-diag-error">
+            {{ diagnosisError }}
+          </div>
+          <template v-else-if="diagnosis">
+            <p
+              class="nx-diag-summary"
+              :class="diagnosis.online ? 'is-ok' : 'is-bad'"
+            >
+              {{ diagnosis.summary }}
+            </p>
+            <ul class="nx-diag-checks">
+              <li
+                v-for="(check, index) in diagnosis.checks"
+                :key="`diag-${index}`"
+                :class="`is-${check.state}`"
+              >
+                <span class="nx-diag-dot" aria-hidden="true"></span>
+                <div>
+                  <strong>{{ check.label }}</strong>
+                  <span>{{ check.detail }}</span>
+                </div>
+              </li>
+            </ul>
+            <p v-if="diagnosis.start_hint" class="nx-diag-hint">
+              {{ diagnosis.start_hint }}
+            </p>
+            <div v-if="diagnosis.unit" class="nx-diag-unit">
+              <div>
+                <strong>{{ diagnosis.unit.name }}</strong>
+                <span>{{ diagnosis.unit.description || 'Local user service' }}</span>
+                <small>
+                  {{ diagnosis.unit.active_state }} / {{ diagnosis.unit.sub_state }} ·
+                  unit file: {{ diagnosis.unit.unit_file_state || 'unknown' }}
+                </small>
+              </div>
+              <pre v-if="diagnosis.logs && diagnosis.logs.length" class="nx-diag-logs">{{ diagnosis.logs.join('\n') }}</pre>
+            </div>
+            <div class="nx-diag-actions">
+              <button
+                v-if="diagnosis.can_start"
+                type="button"
+                class="nx-btn"
+                :disabled="diagnosisStarting"
+                @click="startDiagnosedService"
+              >
+                <i class="fas fa-play" aria-hidden="true"></i>
+                {{ diagnosisStarting ? 'Starting…' : 'Start service' }}
+              </button>
+              <button
+                type="button"
+                class="nx-btn nx-btn-ghost"
+                :disabled="diagnosisLoading || diagnosisStarting"
+                @click="runDiagnosis(diagnosisUrl)"
+              >
+                <i class="fas fa-rotate-right" aria-hidden="true"></i>
+                Recheck
+              </button>
+              <span v-if="diagnosisMessage" class="nx-diag-message">
+                {{ diagnosisMessage }}
+              </span>
+            </div>
+          </template>
+        </section>
+      </div>
     </div>
 
     <!-- Existing layout, kept for pages such as #ctf -->
@@ -572,6 +668,7 @@ export default {
       serviceStatus: () => this.serviceStatus,
       favorites: () => this.favorites,
       toggleFavorite: (name) => this.toggleFavorite(name),
+      diagnoseService: (item) => this.openDiagnosis(item),
     };
   },
   data: function () {
@@ -602,6 +699,14 @@ export default {
       favorites: readJson(FAVORITES_KEY, []),
       view: "dashboard",
       settingsOpen: false,
+      diagnosisOpen: false,
+      diagnosisName: "",
+      diagnosisUrl: "",
+      diagnosis: null,
+      diagnosisLoading: false,
+      diagnosisError: null,
+      diagnosisMessage: "",
+      diagnosisStarting: false,
       settings: {
         compact: Boolean(savedSettings && savedSettings.compact),
       },
@@ -791,7 +896,8 @@ export default {
           target.tagName === "SELECT" ||
           target.isContentEditable);
       if (event.key === "Escape") {
-        if (this.settingsOpen) this.settingsOpen = false;
+        if (this.diagnosisOpen) this.closeDiagnosis();
+        else if (this.settingsOpen) this.settingsOpen = false;
         else if (this.searchText) this.clearSearch();
         return;
       }
@@ -863,6 +969,68 @@ export default {
     openSettings() {
       this.settingsOpen = true;
       this.sidebarOpen = false;
+    },
+    openDiagnosis(item) {
+      if (!item || !item.url) return;
+      this.diagnosisName = item.name || "Service";
+      this.diagnosisUrl = item.url;
+      this.diagnosisOpen = true;
+      this.diagnosisMessage = "";
+      this.diagnosisError = null;
+      this.runDiagnosis(item.url);
+    },
+    closeDiagnosis() {
+      this.diagnosisOpen = false;
+      this.diagnosisStarting = false;
+    },
+    async runDiagnosis(url) {
+      if (!url) return;
+      this.diagnosisLoading = true;
+      this.diagnosisError = null;
+      this.diagnosisMessage = "";
+      try {
+        const response = await fetch(
+          `api/diagnose?url=${encodeURIComponent(url)}`,
+          { cache: "no-store" },
+        );
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          if (response.status === 403) {
+            throw new Error("Diagnosis is available on the local network only.");
+          }
+          throw new Error(data.error || `HTTP ${response.status}`);
+        }
+        this.diagnosis = data;
+      } catch (error) {
+        this.diagnosis = null;
+        this.diagnosisError = error?.message || String(error);
+      } finally {
+        this.diagnosisLoading = false;
+      }
+    },
+    async startDiagnosedService() {
+      if (!this.diagnosisUrl || this.diagnosisStarting) return;
+      this.diagnosisStarting = true;
+      this.diagnosisError = null;
+      this.diagnosisMessage = "";
+      let message = "";
+      try {
+        const response = await fetch("api/diagnose/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: this.diagnosisUrl }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+        message = data.message || "Start requested.";
+        await this.runDiagnosis(this.diagnosisUrl);
+        await this.fetchStatus();
+      } catch (error) {
+        message = error?.message || String(error);
+      } finally {
+        this.diagnosisMessage = message;
+        this.diagnosisStarting = false;
+      }
     },
     toggleSidebar() {
       if (window.innerWidth <= 960) {
