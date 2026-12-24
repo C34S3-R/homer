@@ -1,0 +1,29 @@
+---
+# CTF Arena page — loaded by Homer's hash router as #ctf.
+# config.yml remains the base, so only the page-specific values change here.
+
+title: "CTF Arena"
+subtitle: "Offensive security training grounds"
+
+# One full-width column so the challenge dashboard gets the whole canvas.
+columns: "1"
+
+message: ~
+
+links:
+  - name: "Home"
+    icon: "fas fa-home"
+    url: "#"
+  - name: "CTF"
+    icon: "fas fa-flag"
+    url: "#ctf"
+
+services:
+  - items:
+      - name: "CTF Arena"
+        subtitle: "Challenges, writeups and a personal skills database"
+        type: "CtfHub"
+        # The dashboard is the page: give it every column of the grid.
+        class: "span-full"
+        # Same-origin API; no external link, so the card stays a div.
+        url: ""

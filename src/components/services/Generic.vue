@@ -1,7 +1,16 @@
 <template>
-  <div>
-    <div class="card" :style="`background-color:${item.background};`">
-      <a :href="item.url" :target="item.target" rel="noreferrer">
+  <div class="nx-card-root">
+    <div class="card nx-service-card" :style="`background-color:${item.background};`">
+      <!-- A card without a url must not render <a href="">: that anchor is
+           inert (see a[href=""] below) and would swallow every click inside
+           the card, so custom components' own actions could never fire. -->
+      <component
+        :is="item.url ? 'a' : 'div'"
+        :href="item.url || null"
+        :target="item.url ? item.target : null"
+        :rel="item.url ? 'noreferrer' : null"
+        :class="{ 'card-static': !item.url }"
+      >
         <div class="card-content">
           <div :class="mediaClass">
             <slot name="icon">
@@ -12,7 +21,7 @@
               </div>
               <div v-if="item.icon" class="media-left">
                 <figure class="image is-48x48">
-                  <i style="font-size: 32px" :class="['fa-fw', item.icon]"></i>
+                  <i :class="['fa-fw', item.icon]"></i>
                 </figure>
               </div>
             </slot>
@@ -40,6 +49,14 @@
                 <p v-if="item.subtitle" class="subtitle">
                   {{ item.subtitle }}
                 </p>
+                <p
+                  v-if="serviceState"
+                  class="nx-service-state"
+                  :class="serviceState"
+                >
+                  <span class="nx-service-dot" aria-hidden="true"></span>
+                  <span>{{ serviceStateLabel }}</span>
+                </p>
               </slot>
             </div>
             <slot name="indicator" class="indicator"></slot>
@@ -48,7 +65,19 @@
             <strong class="tag-text">#{{ item.tag }}</strong>
           </div>
         </div>
-      </a>
+      </component>
+      <button
+        v-if="toggleFavorite"
+        type="button"
+        class="nx-fav"
+        :class="{ active: isFavorite }"
+        :aria-pressed="isFavorite"
+        :title="isFavorite ? 'Remove from favorites' : 'Add to favorites'"
+        :aria-label="isFavorite ? `Remove ${item.name} from favorites` : `Add ${item.name} to favorites`"
+        @click.stop.prevent="toggleFav"
+      >
+        <i :class="isFavorite ? 'fas fa-star' : 'far fa-star'" aria-hidden="true"></i>
+      </button>
     </div>
   </div>
 </template>
@@ -59,9 +88,37 @@ export default {
   props: {
     item: Object,
   },
+  inject: {
+    serviceStatus: { default: () => () => ({}) },
+    favorites: { default: () => () => [] },
+    toggleFavorite: { default: null },
+  },
   computed: {
     mediaClass: function () {
       return { media: true, "no-subtitle": !this.item.subtitle };
+    },
+    serviceState: function () {
+      if (!this.item.url || !/^https?:\/\//i.test(this.item.url)) return null;
+      const map = this.serviceStatus() || {};
+      const entry = map[this.item.url];
+      if (!entry) return "checking";
+      return entry.online ? "online" : "offline";
+    },
+    serviceStateLabel: function () {
+      if (this.serviceState === "online") return "Online";
+      if (this.serviceState === "offline") return "Offline";
+      return "Checking";
+    },
+    isFavorite: function () {
+      const list = this.favorites() || [];
+      return list.includes(this.item.name);
+    },
+  },
+  methods: {
+    toggleFav: function () {
+      if (typeof this.toggleFavorite === "function") {
+        this.toggleFavorite(this.item.name);
+      }
     },
   },
 };
@@ -83,6 +140,12 @@ export default {
 a[href=""] {
   pointer-events: none;
   cursor: default;
+}
+
+// Stand-in for the anchor so url-less cards keep the anchor's text color.
+.card-static {
+  display: block;
+  color: var(--link);
 }
 
 .quicklinks {

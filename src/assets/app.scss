@@ -11,3 +11,9 @@
 @import url("@/assets/themes/classic.scss") layer(theme);
 @import url("@/assets/themes/walkxcode.scss") layer(theme);
 @import url("@/assets/themes/neon.scss") layer(theme);
+
+// ghostshell terminal skin (unlayered, so it sits on top of the themes)
+@import url("@/assets/hacker.scss");
+
+// nexus control-panel skin for the default dashboard page
+@import url("@/assets/nexus.scss");

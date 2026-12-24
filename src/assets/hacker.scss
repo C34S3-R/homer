@@ -1,0 +1,764 @@
+// Ghostshell theme — near-black terminal chrome with hacker-green accents.
+// Backgrounds live in public/assets/wallpapers/ so they can be swapped without
+// touching this file: home-bg.jpg (dashboard + boot intro) and ctf-bg.jpg
+// (CTF page). Imported last in app.scss (unlayered) so it wins over the
+// layered themes.
+
+:root {
+  color-scheme: dark;
+  --ghost-bg: #08090b;
+  --ghost-panel: #0f1216;
+  --ghost-mint: #5cf2a8;
+  --ghost-mint-bright: #a8ffd0;
+  --ghost-cyan: #48c7e8;
+  --ghost-magenta: #b07dff;
+  --ghost-amber: #ffc46b;
+  --ghost-red: #ff5470;
+  --ghost-dim: #7c8794;
+  --ghost-text: #c3ccd6;
+  --ghost-line: rgba(255, 255, 255, 0.07);
+}
+
+body {
+  font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", ui-monospace,
+    SFMono-Regular, Menlo, monospace;
+  background-color: var(--ghost-bg);
+}
+
+// CRT scanlines + a faint neutral grid, not a green wash.
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.3) 0,
+      rgba(0, 0, 0, 0.3) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  background-size: 34px 34px, 34px 34px, auto;
+  opacity: 0.6;
+}
+
+// Home backdrop: your image, desaturated under a near-black veil with only a
+// thin mint floor glow for colour.
+body::after {
+  content: "";
+  position: fixed;
+  inset: -2%;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      900px 520px at 50% 104%,
+      rgba(92, 242, 168, 0.1),
+      transparent 72%
+    ),
+    linear-gradient(180deg, rgba(8, 9, 11, 0.88) 0%, rgba(4, 5, 6, 0.96) 100%),
+    url("/assets/wallpapers/home-bg.jpg");
+  background-size:
+    auto,
+    auto,
+    cover;
+  background-position:
+    center,
+    center,
+    74% 42%;
+  background-repeat: no-repeat;
+  filter: blur(1.4px) saturate(0.7) brightness(0.8) contrast(1.05);
+  opacity: 0.9;
+}
+
+#app-mount,
+#app {
+  position: relative;
+  z-index: 1;
+}
+
+#app {
+  font-family: inherit;
+  background: transparent;
+}
+
+#bighead,
+#main-section,
+.footer {
+  position: relative;
+  z-index: 1;
+}
+
+// CTF view swaps the backdrop for its own drop-in slot.
+#app.page-ctf::before {
+  content: "";
+  position: fixed;
+  inset: -2%;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(
+      1000px 620px at 50% 38%,
+      rgba(255, 84, 112, 0.1),
+      transparent 72%
+    ),
+    linear-gradient(180deg, rgba(6, 7, 9, 0.88), rgba(3, 4, 5, 0.96)),
+    url("/assets/wallpapers/ctf-bg.jpg");
+  background-size:
+    auto,
+    auto,
+    cover;
+  background-position:
+    center,
+    center,
+    center 42%;
+  background-repeat: no-repeat;
+  filter: blur(1.2px) saturate(0.72) brightness(0.82);
+  opacity: 0.92;
+}
+
+// Header — terminal window chrome.
+#bighead {
+  .first-line {
+    background: linear-gradient(
+      180deg,
+      rgba(10, 12, 15, 0.95) 0%,
+      rgba(6, 7, 9, 0.88) 100%
+    );
+    border-bottom: 1px solid rgba(92, 242, 168, 0.18);
+    box-shadow: inset 0 -18px 40px rgba(92, 242, 168, 0.035);
+    backdrop-filter: blur(6px);
+  }
+
+  .headline {
+    color: var(--ghost-dim);
+    font-size: 0.68rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+  }
+
+  // RGB-split, like the "system error" lettering in the reference.
+  .dashboard-title h1 {
+    letter-spacing: 0.03em;
+    color: #f2f7f4;
+    text-shadow:
+      -2px 0 rgba(255, 84, 112, 0.4),
+      2px 0 rgba(72, 199, 232, 0.4),
+      0 0 24px rgba(92, 242, 168, 0.22);
+    animation: ghost-split 8s steps(1, end) infinite;
+  }
+
+  .dashboard-title h1::before {
+    content: "root@mesh:~# ";
+    color: var(--ghost-mint);
+    font-size: 0.52em;
+    letter-spacing: 0;
+    vertical-align: 0.18em;
+    opacity: 0.9;
+  }
+
+  .logo i {
+    color: var(--ghost-mint);
+    filter: drop-shadow(0 0 14px rgba(92, 242, 168, 0.4));
+  }
+
+  .navbar {
+    background: transparent;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+
+    .navbar-item {
+      color: #9aa6b2;
+      font-size: 0.76rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+
+      &:hover {
+        color: var(--ghost-mint);
+      }
+    }
+  }
+
+  input {
+    background: rgba(10, 12, 15, 0.92);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: var(--ghost-text);
+    font-family: inherit;
+
+    &::placeholder {
+      color: #6a7581;
+    }
+
+    &:focus {
+      border-color: rgba(92, 242, 168, 0.55);
+      box-shadow: 0 0 0 2px rgba(92, 242, 168, 0.14);
+    }
+  }
+}
+
+@keyframes ghost-split {
+  0%,
+  93%,
+  100% {
+    text-shadow:
+      -2px 0 rgba(255, 84, 112, 0.4),
+      2px 0 rgba(72, 199, 232, 0.4),
+      0 0 24px rgba(92, 242, 168, 0.22);
+  }
+  94% {
+    text-shadow:
+      -5px 0 rgba(255, 84, 112, 0.55),
+      5px 0 rgba(72, 199, 232, 0.55),
+      0 0 24px rgba(92, 242, 168, 0.22);
+  }
+  95% {
+    text-shadow:
+      -1px 0 rgba(255, 84, 112, 0.35),
+      1px 1px rgba(72, 199, 232, 0.35),
+      0 0 24px rgba(92, 242, 168, 0.22);
+  }
+  96% {
+    text-shadow:
+      -4px 0 rgba(176, 125, 255, 0.45),
+      4px 0 rgba(72, 199, 232, 0.45),
+      0 0 24px rgba(92, 242, 168, 0.22);
+  }
+}
+
+// Cards — dark neutral terminals; a mint crosshair ticks in on hover.
+#app .card {
+  position: relative;
+  border: 1px solid var(--ghost-line);
+  border-radius: 4px;
+  background-color: rgba(15, 18, 22, 0.86);
+  background-image: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.035) 0%,
+    transparent 55%
+  );
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.55),
+    0 10px 28px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(3px);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+
+  // Mint rail that ticks in on hover.
+  &::before {
+    content: "";
+    position: absolute;
+    left: -1px;
+    top: 12px;
+    bottom: 12px;
+    width: 2px;
+    border-radius: 2px;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      var(--ghost-mint) 22%,
+      var(--ghost-mint) 78%,
+      transparent
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+  }
+
+  &:hover {
+    border-color: rgba(92, 242, 168, 0.45);
+    background-color: rgba(20, 24, 29, 0.92);
+    box-shadow:
+      0 0 22px rgba(92, 242, 168, 0.12),
+      0 10px 28px rgba(0, 0, 0, 0.55);
+
+    &::before {
+      opacity: 0.85;
+    }
+  }
+
+  .title {
+    font-family: inherit;
+    letter-spacing: 0.02em;
+  }
+
+  .media-left i {
+    color: var(--ghost-mint);
+    text-shadow: 0 0 12px rgba(92, 242, 168, 0.32);
+  }
+}
+
+// Section headings read like log lines, with a hint of chromatic fringe.
+#app h2 {
+  color: #dfe8e2;
+  font-size: 0.82rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-shadow:
+    -1px 0 rgba(255, 84, 112, 0.25),
+    1px 0 rgba(72, 199, 232, 0.25);
+
+  &::before {
+    content: "// ";
+    color: var(--ghost-mint);
+  }
+}
+
+.footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ghost-dim);
+  font-size: 0.78rem;
+
+  a {
+    color: var(--ghost-mint);
+  }
+}
+
+// Decorative layer lifted from the wallpapers: score readout, crosshair,
+// vertical katakana column and a barcode. Purely visual, never interactive.
+.inspo-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+
+  .inspo-score {
+    position: absolute;
+    left: 2.2rem;
+    bottom: 4.5rem;
+    display: grid;
+    gap: 0.18rem;
+    color: rgba(195, 204, 214, 0.4);
+    text-transform: none;
+
+    p {
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    em {
+      font-style: normal;
+      color: rgba(176, 125, 255, 0.6);
+    }
+
+    b {
+      font-weight: 400;
+      color: rgba(72, 199, 232, 0.65);
+    }
+  }
+
+  .inspo-plus {
+    position: absolute;
+    top: 22%;
+    right: 11%;
+    font-size: 1.6rem;
+    line-height: 1;
+    color: rgba(92, 242, 168, 0.5);
+    text-shadow: 0 0 14px rgba(92, 242, 168, 0.45);
+  }
+
+  .inspo-glyphs {
+    position: absolute;
+    top: 16%;
+    right: 2.4rem;
+    writing-mode: vertical-rl;
+    font-size: 1rem;
+    letter-spacing: 0.4em;
+    color: rgba(255, 196, 107, 0.35);
+  }
+
+  .inspo-barcode {
+    position: absolute;
+    right: 2.4rem;
+    bottom: 3.6rem;
+    width: 132px;
+    height: 20px;
+    background-image: repeating-linear-gradient(
+      90deg,
+      rgba(195, 204, 214, 0.45) 0,
+      rgba(195, 204, 214, 0.45) 1px,
+      transparent 1px,
+      transparent 3px,
+      rgba(195, 204, 214, 0.3) 3px,
+      rgba(195, 204, 214, 0.3) 5px,
+      transparent 5px,
+      transparent 8px,
+      rgba(195, 204, 214, 0.4) 8px,
+      rgba(195, 204, 214, 0.4) 9px,
+      transparent 9px,
+      transparent 12px
+    );
+    opacity: 0.55;
+  }
+}
+
+// The error wallpaper already carries its own noise — keep that page clean.
+#app.page-ctf .inspo-layer {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .inspo-layer .inspo-glyphs,
+  .inspo-layer .inspo-barcode,
+  .inspo-layer .inspo-score {
+    display: none;
+  }
+}
+
+// Dark neutral scrollbars with a green thumb.
+* {
+  scrollbar-color: #2a4440 transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2a4440;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bighead .dashboard-title h1 {
+    animation: none;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard remodel
+//
+// The upstream shell stacks every service group inside a fixed 1/3 column, so
+// six apps squeeze into one narrow strip while two neighbouring columns sit
+// empty. Instead each group becomes its own full-width section whose items
+// flow in an auto-fitting grid: the catalogue fills the canvas and short
+// groups (Media, Metrics) no longer leave a dead third of the page.
+// ---------------------------------------------------------------------------
+
+#app #main-section .container {
+  max-width: 1520px;
+}
+
+// Group = section: heading rule on top, cards in a responsive grid below.
+#app #main-section .columns.layout-vertical {
+  display: block;
+  margin: 0;
+}
+
+#app #main-section .columns.layout-vertical > .column {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  flex: none;
+  padding: 0;
+  margin: 0 0 2rem;
+}
+
+@media (max-width: 1100px) {
+  #app #main-section .columns.layout-vertical > .column {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  #app #main-section .columns.layout-vertical > .column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#app #main-section h2.group-title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 1.7rem 0 0.6rem;
+  padding: 0 0 0.5rem;
+  overflow: visible;
+  white-space: nowrap;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+#app #main-section .columns.layout-vertical > .column > h2.group-title {
+  grid-column: 1 / -1;
+  margin: 0 0 0.55rem;
+}
+
+// In the horizontal layout the metrics card gets half the row instead of a
+// cramped third, so its four readouts stay on one line.
+#app #main-section .columns:not(.layout-vertical) .column.span-2 {
+  flex: 0 0 50%;
+  max-width: 50%;
+}
+
+// Item count reads like a log tally at the end of the section rule.
+.group-header-count {
+  margin-left: auto;
+  padding-left: 0.75rem;
+  color: #56626e;
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+}
+
+#app #main-section .columns.layout-vertical .column > div {
+  min-width: 0;
+}
+
+// Cards: icon tile, two-line description, tag chip in the corner.
+#app #main-section .card:not(.ctf) {
+  border-radius: 6px;
+  background-color: rgba(14, 17, 21, 0.95);
+}
+
+// Only the section grid stretches cards to a common row height; in the
+// horizontal layout a stretched card would clip tall content (SysStats).
+#app #main-section .columns.layout-vertical .card:not(.ctf) {
+  height: 100%;
+}
+
+#app #main-section .card:not(.ctf) .card-content {
+  height: auto;
+  min-height: 86px;
+  padding: 14px 15px;
+}
+
+#app #main-section .card:not(.ctf) .media {
+  align-items: flex-start;
+}
+
+#app #main-section .card:not(.ctf) .media-left {
+  margin-inline-end: 0.85rem;
+}
+
+#app #main-section .card:not(.ctf) .media-left figure.image {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border: 1px solid rgba(92, 242, 168, 0.18);
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 30% 15%, rgba(92, 242, 168, 0.16), transparent 70%),
+    rgba(92, 242, 168, 0.04);
+}
+
+#app #main-section .card:not(.ctf) .media-left i {
+  font-size: 19px;
+  line-height: 1;
+}
+
+#app #main-section .card:not(.ctf) .media-content {
+  padding-top: 1px;
+}
+
+#app #main-section .card:not(.ctf) .title {
+  padding-right: 4.5rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #eaf1ec;
+}
+
+// Two lines of description instead of a single ellipsised line: the whole
+// point of the subtitle is to say what the app is.
+#app #main-section .card:not(.ctf) .subtitle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  color: #8894a1;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  text-overflow: clip;
+}
+
+// Tag chip, pinned to the card corner so it never collides with the title.
+#app #main-section .card:not(.ctf) .tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: auto;
+  width: auto;
+  padding: 1px 7px 1px 6px;
+  overflow: visible;
+  border: 1px solid rgba(92, 242, 168, 0.22);
+  border-radius: 999px;
+  background: rgba(92, 242, 168, 0.07);
+  color: rgba(168, 255, 208, 0.85);
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+
+  .tag-text {
+    display: block;
+  }
+}
+
+// The metrics card carries four readouts, so give it a wider cell where the
+// grid actually has room for one (`class: span-2` on the item in config.yml).
+// The span is set on the card's own box: SysStats renders its wrapper with
+// display:contents, so the wrapper itself is never a grid item.
+#app #main-section .columns.layout-vertical > .column > .span-2 {
+  grid-column: span 2;
+}
+
+// Single-service pages (the CTF arena) ask for the whole canvas.
+#app #main-section .columns.layout-vertical > .column > .span-full {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 680px) {
+  #app #main-section .columns.layout-vertical > .column > .span-2 {
+    grid-column: auto;
+  }
+}
+
+// Page dressing is for tall canvases; on a short viewport the score block
+// sits behind the cards and reads as a rendering bug.
+@media (max-height: 1200px) {
+  .inspo-layer .inspo-score {
+    display: none;
+  }
+}
+
+// Header: logo tile, kicker, title and a live clock on the far right.
+#bighead .first-line {
+  padding: 0;
+
+  .container {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    min-height: 0;
+    padding: 0.85rem 1rem;
+  }
+
+  .logo {
+    float: none;
+    display: flex;
+    flex: none;
+
+    i {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 22px;
+      border: 1px solid rgba(92, 242, 168, 0.24);
+      border-radius: 7px;
+      background:
+        radial-gradient(circle at 32% 18%, rgba(92, 242, 168, 0.18), transparent 70%),
+        rgba(92, 242, 168, 0.03);
+      filter: drop-shadow(0 0 12px rgba(92, 242, 168, 0.28));
+    }
+  }
+
+  .dashboard-title {
+    display: flex;
+    flex-direction: column;
+    padding-top: 0;
+
+    .headline {
+      order: -1;
+      margin-top: 0;
+      margin-bottom: 1px;
+      color: #5d6976;
+      font-size: 0.58rem;
+      letter-spacing: 0.34em;
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 1.6rem;
+      line-height: 1.1;
+    }
+
+    // The kicker already says where you are; the shell prompt was a second,
+    // smaller copy of the same idea crowding the title.
+    h1::before {
+      content: none;
+    }
+  }
+
+  .head-clock {
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    color: #5d6976;
+    font-size: 0.58rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    b {
+      color: rgba(168, 255, 208, 0.8);
+      font-weight: 500;
+      font-size: 0.82rem;
+      letter-spacing: 0.12em;
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  #bighead .first-line .head-clock {
+    display: none;
+  }
+}
+
+// Section icons were inheriting the near-black highlight colour and read as
+// smudges; they belong with the mint accents.
+#app #main-section h2 i {
+  color: rgba(92, 242, 168, 0.75);
+  font-size: 0.9rem;
+}
+
+// The vertical glyph column and barcode are page dressing: they must never
+// sit on top of the section tallies on a wide screen.
+@media (max-width: 1500px) {
+  .inspo-layer .inspo-glyphs {
+    display: none;
+  }
+}
+
+// Footer: a proper minibar instead of a floating line of text.
+.footer {
+  padding: 0.45rem 0;
+  border-top: 1px solid rgba(92, 242, 168, 0.12);
+  background: linear-gradient(
+    180deg,
+    rgba(8, 9, 11, 0.94),
+    rgba(5, 6, 8, 0.99)
+  );
+  backdrop-filter: blur(8px);
+  font-size: 0.72rem;
+
+  .content p {
+    margin: 0;
+  }
+
+  a {
+    text-decoration: none;
+    border-bottom: 1px dotted rgba(92, 242, 168, 0.4);
+  }
+}

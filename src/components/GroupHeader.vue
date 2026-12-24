@@ -7,6 +7,9 @@
       </figure>
     </div>
     {{ group.name }}
+    <span v-if="group.items" class="group-header-count">{{
+      String(group.items.length).padStart(2, "0")
+    }}</span>
   </h2>
 </template>
 

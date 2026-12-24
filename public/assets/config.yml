@@ -15,57 +15,57 @@ theme: default
 
 # Optional theme customization (color overrrides)
 # overrrides can also be done using CSS vars
-# One palette for the whole homepage, light and dark:
-#   #3D4127 dark olive - #636B2F olive - #BAC095 sage - #D4DE95 lime
-# Chrome (header/navbar/tags/search) always uses the two dark olives so the
-# hardcoded white text Homer puts on them stays readable (>=5.7:1).
+# Ghostshell palette: near-black surfaces with hacker-green accents.
+#    #08090B ground - #0F1216 card - #5CF2A8 mint accent
+#    #1C7A55 deep green for solid buttons/chips
+#    #48C7E8 cyan - #FFC46B amber - #B07DFF violet - #FF5470 glitch red
+# Green is only the accent; the room stays dark and neutral so the page
+# never reads as one big green wash.
 colors:
   light:
-    # olive chrome, sage canvas, white cards
-    highlight-primary: "#3D4127"
-    highlight-secondary: "#636B2F"
-    highlight-hover: "#3D4127"
-    background: "#BAC095"
-    card-background: "#FFFFFF"
-    text: "#3D4127"
-    text-header: "#FFFFFF"
-    text-title: "#3D4127"
-    text-subtitle: "#636B2F"
-    card-shadow: rgba(0, 0, 0, 0.1)
-    link: "#3D4127"
-    link-hover: "#636B2F"
+    highlight-primary: "#0A0C0F"
+    highlight-secondary: "#1C7A55"
+    highlight-hover: "#25996B"
+    background: "#08090B"
+    card-background: "#0F1216"
+    text: "#C3CCD6"
+    text-header: "#F2F7F4"
+    text-title: "#EDF3EF"
+    text-subtitle: "#7C8794"
+    card-shadow: rgba(0, 0, 0, 0.6)
+    link: "#5CF2A8"
+    link-hover: "#A8FFD0"
   dark:
-    # charcoal canvas, olive cards, olive chrome
-    highlight-primary: "#636B2F"
-    highlight-secondary: "#636B2F"
-    highlight-hover: "#3D4127"
-    background: "#2B2B2B"
-    card-background: "#3D4127"
-    text: "#D4D4D4"
-    text-header: "#FFFFFF"
-    text-title: "#FFFFFF"
-    text-subtitle: "#BAC095"
-    card-shadow: rgba(0, 0, 0, 0.4)
-    link: "#BAC095"
-    link-hover: "#D4DE95"
+    highlight-primary: "#0A0C0F"
+    highlight-secondary: "#1C7A55"
+    highlight-hover: "#25996B"
+    background: "#08090B"
+    card-background: "#0F1216"
+    text: "#C3CCD6"
+    text-header: "#F2F7F4"
+    text-title: "#EDF3EF"
+    text-subtitle: "#7C8794"
+    card-shadow: rgba(0, 0, 0, 0.65)
+    link: "#5CF2A8"
+    link-hover: "#A8FFD0"
 
 # links: [] # Allows for navbar (dark mode, layout, and search) without any links
+# Keep only real entries here: comment-only list items parse as null and
+# break Navbar's v-for render, which takes the whole nav (and the CTF link)
+# down with it.
 links:
-  - #name: "Contribute"
-    #icon: "fab fa-github"
-    #url: "https://github.com/C34S3-R/homer"
-    #target: "_blank" # optional html a tag target attribute
-  - #name: "Wiki"
-   # icon: "fas fa-book"
-    #url: "https://www.wikipedia.org/"
+  - name: "Home"
+    icon: "fas fa-house"
+    url: "#"
+  - name: "CTF"
+    icon: "fas fa-flag"
+    url: "#ctf"
 
-
-
-  # this will link to a second homer page that will load config from additional-page.yml and keep default config values as in config.yml file
-  # see url field and assets/additional-page.yml.dist used in this example:
-  #- name: "another page!"
-  #  icon: "fas fa-file-alt"
-  #  url: "#additional-page"
+# this will link to a second homer page that will load config from additional-page.yml and keep default config values as in config.yml file
+# see url field and assets/additional-page.yml.dist used in this example:
+#- name: "another page!"
+#  icon: "fas fa-file-alt"
+#  url: "#additional-page"
 
 
 # Optional: enable periodic refresh for all smart cards that implements it (unless overriden at service configuration level).
@@ -78,11 +78,11 @@ services:
   - name: "Applications"
     icon: "fas fa-cloud"
     items:
-      - name: "Abliterated Model"
+      - name: "Code Assistant"
         icon: "fa-solid fa-brain"
-        subtitle: "Uncensored Qwen2.5-Coder-1.5B running locally on llama.cpp"
+        subtitle: "Qwen2.5-Coder-3B abliterated - uncensored coding AI running locally on llama.cpp"
         tag: "llm"
-        url: "http://100.113.160.63:8080"
+        url: "https://delllatitude-e6410.tailc3384f.ts.net:8081/?v=20261114a"
       - name: "Matatu modz"
         icon: "fa-mosaic fa-solid fa-bus"
         subtitle: "Create complete 3d models from scratch"
@@ -98,6 +98,21 @@ services:
         subtitle: "Timetable, focus timer, app + Wi-Fi blocking - tap to install the Android app"
         tag: "study"
         url: "https://delllatitude-e6410.tailc3384f.ts.net/nerdy/nerdy.apk"
+      - name: "Nganya Simulator"
+        icon: "fa-solid fa-bus"
+        subtitle: "Nairobi matatu driving simulator - tap to download the Android app (v0.5.0)"
+        tag: "Android"
+        url: "http://192.168.254.101:8003/downloads/nganya-simulator.apk"
+      - name: "Open Notebook"
+        icon: "fa-solid fa-book-open"
+        subtitle: "Private NotebookLM-style research: sources, search, chat and podcasts"
+        tag: "notes"
+        url: "https://delllatitude-e6410.tailc3384f.ts.net:8502"
+      - name: "Pi-hole"
+        icon: "fas fa-shield-halved"
+        subtitle: "Network-wide ad and tracker blocking via DNS"
+        tag: "dns"
+        url: "http://192.168.254.101/admin"
   - name: "Media"
     icon: "fas fa-clapperboard"
     items:
@@ -110,8 +125,10 @@ services:
     icon: "fas fa-server"
     items:
       - name: "Server"
-        subtitle: "Live system stats"
+        subtitle: "Live system stats — click CPU, RAM or Storage for admin details"
         type: "SysStats"
+        # Wider grid cell on the dashboard (see .span-2 in hacker.scss).
+        class: "span-2"
         # Same-origin backend served by server.py (GET /api/stats).
         # The service mixin appends "api/stats" to this endpoint, so it
         # must stay "" (link disabled) or "/" — never an external URL.

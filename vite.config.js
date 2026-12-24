@@ -29,12 +29,12 @@ export default defineConfig({
   // SysStats card instead of reporting OFFLINE.
   server: {
     proxy: {
-      "/api": "http://127.0.0.1:8003",
+      "/api": process.env.HOMER_API || "http://127.0.0.1:8003",
     },
   },
   preview: {
     proxy: {
-      "/api": "http://127.0.0.1:8003",
+      "/api": process.env.HOMER_API || "http://127.0.0.1:8003",
     },
   },
   define: {
@@ -63,6 +63,7 @@ export default defineConfig({
     },
     vue(),
     VitePWA({
+      selfDestroying: true,
       registerType: "autoUpdate",
       useCredentials: true,
       manifestFilename: "assets/manifest.json",
@@ -74,21 +75,11 @@ export default defineConfig({
         start_url: "../",
         scope: "../",
         icons: [
-          {
-            src: "./icons/pwa-192x192.png",
-            sizes: "192x192",
-            type: "image/png",
-          },
-          {
-            src: "./icons/pwa-512x512.png",
-            sizes: "512x512",
-            type: "image/png",
-          },
+          { src: "./icons/pwa-192x192.png", sizes: "192x192", type: "image/png" },
+          { src: "./icons/pwa-512x512.png", sizes: "512x512", type: "image/png" },
         ],
       },
-      workbox: {
-        navigateFallback: null,
-      },
+      workbox: { navigateFallback: null },
     }),
   ],
   resolve: {
