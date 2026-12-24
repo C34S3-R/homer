@@ -60,6 +60,7 @@
           />
         </label>
         <select v-model="sortBy" class="nx-select" aria-label="Sort files">
+          <option value="default">Default</option>
           <option value="name">Name</option>
           <option value="size">Size</option>
           <option value="type">Type</option>
@@ -241,6 +242,7 @@
 <script>
 import { apiGet, apiPost, uploadFile, formatBytes, formatTime } from "../../utils/platform.js";
 
+const STANDARD_DIRS = ["Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos", "Public", "Templates"];
 const IMAGE_EXT = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "avif"];
 const TEXT_EXT = ["txt", "md", "json", "js", "ts", "py", "html", "css", "scss", "yml", "yaml", "xml", "csv", "log", "sh", "ini", "conf", "c", "cpp", "java", "kt", "vue"];
 
@@ -250,13 +252,13 @@ export default {
     return {
       path: "",
       entries: [],
-      breadcrumbs: [{ name: "Files", path: "" }],
+      breadcrumbs: [{ name: "Home", path: "" }],
       usage: {},
       loading: false,
       error: null,
       query: "",
       searchResults: null,
-      sortBy: "name",
+      sortBy: "default",
       viewMode: "list",
       dragging: false,
       uploads: [],
@@ -266,14 +268,27 @@ export default {
       deleteError: "",
       previewItem: null,
       previewText: "",
-      rootLabel: "/home/admin/homer-data/files",
+      rootLabel: "/home/admin",
     };
   },
   computed: {
     sortedEntries() {
       const list = [...(this.searchResults || this.entries)];
       const key = this.sortBy;
+      const rank = (item) => {
+        if (!item.is_dir) return 2;
+        if (this.path === "" && STANDARD_DIRS.includes(item.name)) return 0;
+        return 1;
+      };
+      const order = (item) =>
+        rank(item) === 0 ? STANDARD_DIRS.indexOf(item.name) : item.name.toLowerCase();
       list.sort((a, b) => {
+        if (key === "default") {
+          if (rank(a) !== rank(b)) return rank(a) - rank(b);
+          if (rank(a) === 0) return STANDARD_DIRS.indexOf(a.name) - STANDARD_DIRS.indexOf(b.name);
+          if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1;
+          return String(order(a)).localeCompare(String(order(b)), undefined, { numeric: true, sensitivity: "base" });
+        }
         if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1;
         if (key === "size") return (b.size || 0) - (a.size || 0);
         if (key === "type") return (a.ext || "").localeCompare(b.ext || "") || a.name.localeCompare(b.name);

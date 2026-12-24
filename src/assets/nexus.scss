@@ -163,13 +163,14 @@ body:has(.nx-shell)::after {
 
 #app .nx-shell .nx-nav {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 4px;
   min-height: 0;
 }
 
 #app .nx-shell .nx-nav-label {
+  flex: 0 0 auto;
   margin: 18px 10px 6px;
   color: var(--nx-dim);
   font-size: 0.63rem;
@@ -184,6 +185,7 @@ body:has(.nx-shell)::after {
 
 #app .nx-shell .nx-nav-item {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 11px;
   width: 100%;
@@ -251,6 +253,7 @@ body:has(.nx-shell)::after {
 }
 
 #app .nx-shell .nx-sidebar-foot {
+  flex: 0 0 auto;
   padding-top: 14px;
   margin-top: 14px;
   border-top: 1px solid var(--nx-border);
@@ -1050,7 +1053,8 @@ body:has(.nx-shell)::after {
 
 #app .nx-shell .nx-diagnose {
   position: absolute;
-  right: 10px;
+  left: 10px;
+  right: auto;
   bottom: 9px;
   z-index: 3;
   display: inline-flex;
@@ -1083,11 +1087,11 @@ body:has(.nx-shell)::after {
 }
 
 #app .nx-shell .nx-service-card:has(.nx-diagnose) .card-content {
-  padding-bottom: 34px;
+  padding-bottom: 46px;
 }
 
 #app .nx-shell.is-compact .nx-service-card:has(.nx-diagnose) .card-content {
-  padding-bottom: 30px;
+  padding-bottom: 42px;
 }
 
 #app .nx-shell.is-compact .card .card-content {

@@ -11,7 +11,7 @@
           <strong>Disk capacity</strong>
           <span>Root filesystem · updated {{ updatedLabel }}</span>
         </div>
-        <button type="button" class="nx-btn nx-btn-ghost" :disabled="loading" @click="load(true)">
+        <button type="button" class="nx-btn nx-btn-ghost" :disabled="loading" @click="rescan">
           <i class="fas fa-rotate-right"></i> {{ loading ? "Scanning…" : "Rescan" }}
         </button>
       </header>
@@ -29,69 +29,128 @@
     </section>
 
     <section class="nx-summary-grid" v-if="data">
-      <article v-for="cat in categories" :key="cat.key" class="nx-stat nx-stat-card">
+      <button
+        v-for="cat in categories"
+        :key="cat.key"
+        type="button"
+        class="nx-stat nx-stat-card is-clickable"
+        :class="{ active: activeCategory === cat.key }"
+        @click="selectCategory(cat.key)"
+      >
         <span>{{ cat.label }}</span>
         <strong>{{ formatBytes(cat.bytes) }}</strong>
         <small>{{ cat.hint }}</small>
-      </article>
+      </button>
     </section>
 
     <section class="nx-panel" v-if="data">
       <header class="nx-panel-head">
         <div>
           <strong>Storage breakdown</strong>
-          <span>Data folder: {{ data.data_dir }}</span>
+          <span>Click a row to see what is stored there</span>
         </div>
       </header>
       <div class="nx-storage-rows">
-        <div v-for="cat in categories" :key="`row-${cat.key}`" class="nx-core-row">
+        <button
+          v-for="cat in categories"
+          :key="`row-${cat.key}`"
+          type="button"
+          class="nx-core-row is-clickable"
+          :class="{ active: activeCategory === cat.key }"
+          @click="selectCategory(cat.key)"
+        >
           <span>{{ cat.label }}</span>
           <div class="nx-progress">
             <span :style="{ width: `${percentOf(cat.bytes, maxCategory)}%` }"></span>
           </div>
           <strong>{{ formatBytes(cat.bytes) }}</strong>
+        </button>
+        <div class="nx-core-row">
+          <span>System and other files</span>
+          <div class="nx-progress">
+            <span :style="{ width: `${percentOf(data.other_bytes, maxCategory)}%` }"></span>
+          </div>
+          <strong>{{ formatBytes(data.other_bytes) }}</strong>
         </div>
       </div>
-      <p class="nx-muted">Data folder total: {{ formatBytes(data.data_total) }} · Other disk usage: {{ data.other_gb }} GB. Files are never deleted automatically.</p>
+      <p class="nx-muted">
+        Monitored storage total: {{ formatBytes(data.data_total) }} · Other disk usage: {{ data.other_gb }} GB. Files are never deleted automatically.
+      </p>
     </section>
 
-    <section class="nx-panel">
+    <section class="nx-panel" v-if="data && activeCategory">
       <header class="nx-panel-head">
         <div>
-          <strong>Additional storage locations</strong>
-          <span>Add other drives or folders to monitor them here</span>
+          <strong>{{ detail ? detail.title : categoryLabel(activeCategory) }}</strong>
+          <span>{{ detail ? detail.note : "Loading…" }}<template v-if="detail"> · {{ formatBytes(detail.total) }}</template></span>
         </div>
       </header>
-      <form class="nx-inline-form" @submit.prevent="addLocation">
-        <input v-model="newLocation.label" class="nx-input" placeholder="Label (e.g. External drive)" />
-        <input v-model="newLocation.path" class="nx-input" placeholder="/mnt/drive or /media/..." />
-        <button type="submit" class="nx-btn" :disabled="adding"><i class="fas fa-plus"></i> Add path</button>
-      </form>
-      <p v-if="locationError" class="nx-form-error">{{ locationError }}</p>
-      <div v-if="data && data.locations.length" class="nx-table-wrap">
+      <p v-if="detailError" class="nx-form-error">{{ detailError }}</p>
+      <div v-else-if="detail && detail.items.length" class="nx-table-wrap">
         <table class="nx-table">
-          <thead><tr><th>Label</th><th>Path</th><th>Used</th><th>Capacity</th><th>Free</th><th class="nx-right">Action</th></tr></thead>
+          <thead><tr><th>Name</th><th>Details</th><th>Size</th><th>Modified</th><th class="nx-right">Open</th></tr></thead>
           <tbody>
-            <tr v-for="loc in data.locations" :key="loc.path">
-              <td>{{ loc.label }}</td>
-              <td class="nx-ellipsis">{{ loc.path }}</td>
-              <td>{{ loc.exists ? formatBytes(loc.bytes) : "Missing" }}</td>
-              <td>{{ loc.capacity_bytes ? formatBytes(loc.capacity_bytes) : "—" }}</td>
-              <td>{{ loc.free_bytes != null ? formatBytes(loc.free_bytes) : "—" }}</td>
+            <tr v-for="item in detail.items" :key="`${item.name}-${item.subtitle}`">
+              <td><strong>{{ item.name }}</strong></td>
+              <td class="nx-ellipsis">{{ item.subtitle || "—" }}</td>
+              <td>{{ formatBytes(item.size) }}</td>
+              <td>{{ item.modified ? formatTime(item.modified) : "—" }}</td>
               <td class="nx-right">
-                <button type="button" class="nx-mini-btn is-danger" title="Remove" @click="removeLocation(loc.path)"><i class="fas fa-trash"></i></button>
+                <a v-if="item.url" :href="item.url" target="_blank" rel="noreferrer" class="nx-mini-btn" title="Open">
+                  <i class="fas fa-arrow-up-right-from-square"></i>
+                </a>
+                <span v-else class="nx-muted">—</span>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p v-else class="nx-muted">No additional locations configured. The default data folder is always monitored.</p>
+      <div v-else-if="detail" class="nx-empty">
+        <span class="nx-empty-icon"><i class="fas fa-folder-open" aria-hidden="true"></i></span>
+        <strong>Nothing stored here yet</strong>
+        <span>Items added to this category will appear here.</span>
+      </div>
+    </section>
+
+    <section class="nx-panel">
+      <header class="nx-panel-head">
+        <div>
+          <strong>Additional storage devices</strong>
+          <span>External drives and mounted volumes are detected automatically. Press Rescan after you plug in a drive.</span>
+        </div>
+        <button type="button" class="nx-btn nx-btn-ghost" :disabled="loading" @click="rescan">
+          <i class="fas fa-rotate-right"></i> Rescan
+        </button>
+      </header>
+      <div v-if="data && data.devices.length" class="nx-table-wrap">
+        <table class="nx-table">
+          <thead><tr><th>Device</th><th>Mount point</th><th>Used</th><th>Capacity</th><th>Free</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr v-for="dev in data.devices" :key="dev.device + dev.path">
+              <td>
+                <strong>{{ dev.label }}</strong>
+                <small class="nx-muted"> {{ dev.device }}<template v-if="dev.fstype"> · {{ dev.fstype }}</template></small>
+              </td>
+              <td class="nx-ellipsis">{{ dev.mounted ? dev.path : "Not mounted" }}</td>
+              <td>{{ dev.used_bytes != null ? formatBytes(dev.used_bytes) : "—" }}</td>
+              <td>{{ dev.capacity_bytes ? formatBytes(dev.capacity_bytes) : "—" }}</td>
+              <td>{{ dev.free_bytes != null ? formatBytes(dev.free_bytes) : "—" }}</td>
+              <td>
+                <span class="nx-badge" :class="dev.mounted ? 'nx-badge-ok' : 'nx-badge-muted'">
+                  {{ dev.mounted ? "Mounted" : dev.removable ? "Removable" : "Detected" }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p v-else class="nx-muted">No external drives detected. Connect a drive, then press Rescan.</p>
     </section>
   </div>
 </template>
 
 <script>
-import { apiGet, apiPost, formatBytes, formatTime } from "../../utils/platform.js";
+import { apiGet, formatBytes, formatTime } from "../../utils/platform.js";
 
 export default {
   name: "StorageView",
@@ -100,9 +159,9 @@ export default {
       data: null,
       error: null,
       loading: false,
-      adding: false,
-      locationError: "",
-      newLocation: { label: "", path: "" },
+      activeCategory: "files",
+      detail: null,
+      detailError: null,
       timer: null,
     };
   },
@@ -111,15 +170,15 @@ export default {
       if (!this.data) return [];
       const c = this.data.categories;
       return [
-        { key: "files", label: "Personal files", bytes: c.files, hint: "File manager storage" },
+        { key: "files", label: "Personal files", bytes: c.files, hint: "Desktop, Documents, Downloads and more" },
         { key: "media", label: "Media backups", bytes: c.media, hint: `${formatBytes(c.photos)} photos · ${formatBytes(c.videos)} videos` },
-        { key: "projects", label: "Projects", bytes: c.projects, hint: "Project source trees" },
+        { key: "projects", label: "Projects", bytes: c.projects, hint: "Platform project source trees" },
         { key: "hosting", label: "Hosted applications", bytes: c.hosting, hint: "Deployed site snapshots" },
         { key: "backups", label: "Backups", bytes: c.backups, hint: "Platform export archives" },
       ];
     },
     maxCategory() {
-      return Math.max(1, ...this.categories.map((c) => c.bytes || 0));
+      return Math.max(1, ...this.categories.map((c) => c.bytes || 0), this.data?.other_bytes || 0);
     },
     updatedLabel() {
       return this.data && this.data.updated ? formatTime(this.data.updated) : "—";
@@ -136,6 +195,11 @@ export default {
   },
   methods: {
     formatBytes,
+    formatTime,
+    categoryLabel(key) {
+      const found = this.categories.find((c) => c.key === key);
+      return found ? found.label : "Details";
+    },
     async load(force = false) {
       this.loading = true;
       try {
@@ -146,37 +210,26 @@ export default {
       } finally {
         this.loading = false;
       }
+      if (this.data && this.activeCategory) this.loadCategory(this.activeCategory);
+    },
+    async loadCategory(name) {
+      this.detailError = null;
+      try {
+        this.detail = await apiGet(`api/storage/category?name=${encodeURIComponent(name)}`);
+      } catch (error) {
+        this.detailError = error?.message || String(error);
+        this.detail = null;
+      }
+    },
+    selectCategory(name) {
+      this.activeCategory = name;
+      this.loadCategory(name);
+    },
+    async rescan() {
+      await this.load(true);
     },
     percentOf(value, max) {
       return Math.round((Number(value || 0) / max) * 100);
-    },
-    async addLocation() {
-      this.locationError = "";
-      if (!this.newLocation.path.trim()) {
-        this.locationError = "Enter a folder path.";
-        return;
-      }
-      this.adding = true;
-      try {
-        await apiPost("api/storage/locations", {
-          label: this.newLocation.label.trim(),
-          path: this.newLocation.path.trim(),
-        });
-        this.newLocation = { label: "", path: "" };
-        await this.load(true);
-      } catch (error) {
-        this.locationError = error?.message || String(error);
-      } finally {
-        this.adding = false;
-      }
-    },
-    async removeLocation(path) {
-      try {
-        await apiPost("api/storage/locations", { remove: true, path });
-        await this.load(true);
-      } catch (error) {
-        this.locationError = error?.message || String(error);
-      }
     },
   },
 };

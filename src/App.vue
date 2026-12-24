@@ -71,17 +71,6 @@
             </span>
           </button>
 
-          <a
-            v-if="config.links && config.links.length"
-            class="nx-nav-item"
-            href="#"
-            :class="{ active: currentPage !== 'default' && currentPage !== 'ctf' }"
-            @click.prevent="setView('dashboard')"
-          >
-            <i class="fas fa-house" aria-hidden="true"></i>
-            <span class="nx-nav-text">Home</span>
-          </a>
-
           <template v-if="config.links && config.links.length">
             <p class="nx-nav-label nx-nav-label-links">Links</p>
             <a
@@ -286,16 +275,11 @@
               Monitoring data is unavailable right now. Service links are still active.
             </div>
 
-            <header v-if="view === 'services'" class="nx-section-head nx-services-head">
-              <span class="nx-section-icon"><i class="fas fa-cubes" aria-hidden="true"></i></span>
-              <div class="nx-section-title">
-                <span class="nx-cat-title">All services</span>
-                <small>{{ totalServices }} service links · live status</small>
-              </div>
+            <div v-if="view === 'services'" class="nx-services-toolbar">
               <button type="button" class="nx-btn" @click="openServiceModal">
                 <i class="fas fa-plus" aria-hidden="true"></i> Add shortcut
               </button>
-            </header>
+            </div>
 
             <section
               v-for="(group, groupIndex) in visibleGroups"
@@ -765,7 +749,7 @@ export default {
         files: "Personal documents, archives, images and videos",
         media: "Private photo and video backup",
         hosting: "Static website hosting and deployments",
-        services: `All services in ${host}`,
+        services: `Service links · ${host}`,
         storage: "Disk capacity and storage usage",
         activity: "Recent platform events",
         settings: "Data, backup and monitoring settings",

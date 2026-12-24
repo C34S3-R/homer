@@ -5,6 +5,22 @@
       {{ error }}
     </div>
 
+    <section class="nx-panel" v-if="currentSites.length">
+      <header class="nx-panel-head">
+        <div>
+          <strong>Currently hosted on this machine</strong>
+          <span>{{ currentSites.length }} site{{ currentSites.length === 1 ? '' : 's' }} and app{{ currentSites.length === 1 ? '' : 's' }} already served by this host</span>
+        </div>
+      </header>
+      <div class="nx-hosting-sites">
+        <a v-for="site in currentSites" :key="site.url" class="nx-site-card" :href="site.url" target="_blank" rel="noreferrer">
+          <strong><i :class="site.icon || 'fas fa-globe'" aria-hidden="true"></i> {{ site.name }}</strong>
+          <span>{{ site.subtitle || site.url }}</span>
+          <span>{{ site.url }}</span>
+        </a>
+      </div>
+    </section>
+
     <section class="nx-panel">
       <header class="nx-panel-head">
         <div>
@@ -210,6 +226,7 @@ export default {
   data() {
     return {
       apps: [],
+      currentSites: [],
       projects: [],
       error: null,
       busyId: null,
@@ -242,6 +259,7 @@ export default {
       try {
         const [hosting, projects] = await Promise.all([apiGet("api/hosting"), apiGet("api/projects")]);
         this.apps = hosting.apps || [];
+        this.currentSites = hosting.current_sites || [];
         this.projects = projects.projects || [];
         this.error = null;
       } catch (error) {

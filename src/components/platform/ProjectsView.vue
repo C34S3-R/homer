@@ -25,6 +25,7 @@
               </div>
             </button>
             <div class="nx-project-meta">
+              <span v-if="project.external" class="nx-badge nx-badge-muted">existing</span>
               <span class="nx-badge">{{ project.type }}</span>
               <span v-if="project.language" class="nx-badge nx-badge-cyan">{{ project.language }}</span>
               <span class="nx-badge nx-badge-muted">{{ formatBytes(project.bytes) }}</span>
@@ -98,10 +99,11 @@
                 <button type="button" class="nx-crumb" @click="loadFiles(fileParts.slice(0, index + 1).join('/'))">{{ part }}</button>
               </template>
             </nav>
-            <button type="button" class="nx-btn nx-btn-ghost" @click="filesInputFor = 'project'; $refs.projectFileInput.click()">
+            <button v-if="!active.external" type="button" class="nx-btn nx-btn-ghost" @click="filesInputFor = 'project'; $refs.projectFileInput.click()">
               <i class="fas fa-upload"></i> Upload files
             </button>
           </div>
+          <p v-if="active.external" class="nx-muted">This is an existing folder on this machine shown read-only. Create a new project to upload files.</p>
           <input ref="projectFileInput" class="nx-hidden-input" type="file" multiple @change="onProjectFilesPicked" />
           <div class="nx-table-wrap">
             <table class="nx-table">
