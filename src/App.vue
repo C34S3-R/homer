@@ -66,9 +66,6 @@
           >
             <i :class="item.icon" aria-hidden="true"></i>
             <span class="nx-nav-text">{{ item.label }}</span>
-            <span v-if="item.id === 'favorites' && favorites.length" class="nx-nav-count">
-              {{ favorites.length }}
-            </span>
             <span v-if="item.id === 'services' && totalServices" class="nx-nav-count">
               {{ totalServices }}
             </span>
@@ -105,9 +102,9 @@
           <button
             type="button"
             class="nx-nav-item"
-            :class="{ active: settingsOpen }"
+            :class="{ active: view === 'settings' }"
             title="Settings"
-            @click="openSettings"
+            @click="setView('settings')"
           >
             <i class="fas fa-sliders" aria-hidden="true"></i>
             <span class="nx-nav-text">Settings</span>
@@ -186,7 +183,22 @@
         </header>
 
         <main class="nx-main">
-          <template v-if="view === 'dashboard' || view === 'monitoring'">
+          <PerformanceView v-if="view === 'performance'" />
+          <ProjectsView v-else-if="view === 'projects'" />
+          <FileManagerView v-else-if="view === 'files'" />
+          <MediaView v-else-if="view === 'media'" />
+          <HostingView v-else-if="view === 'hosting'" />
+          <StorageView v-else-if="view === 'storage'" />
+          <ActivityView v-else-if="view === 'activity'" />
+          <SettingsView
+            v-else-if="view === 'settings'"
+            :settings="settings"
+            :favorites="favorites"
+            @toggle-compact="settings.compact = !settings.compact"
+            @clear-favorites="clearFavorites"
+          />
+
+          <template v-if="view === 'dashboard'">
             <section class="nx-health" :class="healthClass">
               <div class="nx-health-lead">
                 <span class="nx-health-icon">
@@ -274,6 +286,17 @@
               Monitoring data is unavailable right now. Service links are still active.
             </div>
 
+            <header v-if="view === 'services'" class="nx-section-head nx-services-head">
+              <span class="nx-section-icon"><i class="fas fa-cubes" aria-hidden="true"></i></span>
+              <div class="nx-section-title">
+                <span class="nx-cat-title">All services</span>
+                <small>{{ totalServices }} service links · live status</small>
+              </div>
+              <button type="button" class="nx-btn" @click="openServiceModal">
+                <i class="fas fa-plus" aria-hidden="true"></i> Add shortcut
+              </button>
+            </header>
+
             <section
               v-for="(group, groupIndex) in visibleGroups"
               :key="`${currentPage}-${groupIndex}-${group.name || 'group'}`"
@@ -309,27 +332,11 @@
 
             <div v-if="!visibleGroups.length" class="nx-empty">
               <span class="nx-empty-icon">
-                <i
-                  class="fas"
-                  :class="view === 'favorites' ? 'fa-star' : 'fa-magnifying-glass'"
-                  aria-hidden="true"
-                ></i>
+                <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
               </span>
-              <strong v-if="view === 'favorites' && !searchText">No favorites yet</strong>
-              <strong v-else>No matching services</strong>
-              <span v-if="view === 'favorites' && !searchText">
-                Use the star on a service card to save it here.
-              </span>
-              <span v-else>Try a different search term.</span>
-              <button
-                v-if="view === 'favorites' && !searchText"
-                type="button"
-                class="nx-btn"
-                @click="setView('services')"
-              >
-                Browse services
-              </button>
-              <button v-else type="button" class="nx-btn" @click="clearSearch">
+              <strong>No matching services</strong>
+              <span>Try a different search term.</span>
+              <button type="button" class="nx-btn" @click="clearSearch">
                 Clear search
               </button>
             </div>
@@ -343,74 +350,52 @@
       </div>
 
       <div
-        v-if="settingsOpen"
+        v-if="serviceModal"
         class="nx-modal"
         role="presentation"
-        @click.self="settingsOpen = false"
+        @click.self="serviceModal = false"
       >
         <section
-          class="nx-modal-card"
+          class="nx-modal-card nx-modal-wide"
           role="dialog"
           aria-modal="true"
-          aria-label="Dashboard settings"
+          aria-label="Add service shortcut"
         >
           <header class="nx-modal-head">
             <div>
-              <strong>Settings</strong>
-              <span>Dashboard preferences for this browser</span>
+              <strong>Add service shortcut</strong>
+              <span>Extra links appear under Services and get live status checks</span>
             </div>
             <button
               type="button"
               class="nx-icon-btn"
-              aria-label="Close settings"
-              @click="settingsOpen = false"
+              aria-label="Close"
+              @click="serviceModal = false"
             >
               <i class="fas fa-xmark"></i>
             </button>
           </header>
-
-          <div class="nx-setting-row">
-            <div>
-              <strong>Compact cards</strong>
-              <span>Use shorter service cards with less empty space.</span>
+          <form class="nx-form nx-form-grid" @submit.prevent="addServiceShortcut">
+            <label>Name<input v-model="serviceForm.name" class="nx-input" required /></label>
+            <label>URL<input v-model="serviceForm.url" class="nx-input" placeholder="https://..." required /></label>
+            <label>Category<input v-model="serviceForm.category" class="nx-input" placeholder="Custom" /></label>
+            <label>Icon (Font Awesome class)<input v-model="serviceForm.icon" class="nx-input" placeholder="fas fa-link" /></label>
+            <label class="nx-span-2">Description<input v-model="serviceForm.description" class="nx-input" /></label>
+            <p v-if="serviceError" class="nx-form-error nx-span-2">{{ serviceError }}</p>
+            <div class="nx-form-actions nx-span-2">
+              <button type="submit" class="nx-btn" :disabled="serviceBusy">
+                {{ serviceBusy ? 'Saving…' : 'Add shortcut' }}
+              </button>
+              <button type="button" class="nx-btn nx-btn-ghost" @click="serviceModal = false">Close</button>
             </div>
-            <button
-              type="button"
-              class="nx-toggle"
-              :class="{ active: settings.compact }"
-              :aria-pressed="settings.compact"
-              @click="settings.compact = !settings.compact"
-            >
-              <span></span>
-            </button>
-          </div>
-
-          <div class="nx-setting-row">
-            <div>
-              <strong>Live refresh</strong>
-              <span>Resources every 5 seconds. Service status every 15 seconds.</span>
-            </div>
-          </div>
-
-          <div class="nx-setting-row">
-            <div>
-              <strong>Favorites</strong>
-              <span>{{ favorites.length }} service{{ favorites.length === 1 ? '' : 's' }} saved.</span>
-            </div>
-            <button
-              type="button"
-              class="nx-btn nx-btn-ghost"
-              :disabled="!favorites.length"
-              @click="clearFavorites"
-            >
-              Clear
-            </button>
-          </div>
-
-          <div class="nx-setting-row">
-            <div>
-              <strong>Theme</strong>
-              <span>Dark control-panel theme with indigo and cyan accents.</span>
+          </form>
+          <div v-if="extraServices.length" class="nx-custom-list">
+            <strong>Custom shortcuts</strong>
+            <div v-for="item in extraServices" :key="item.id" class="nx-custom-row">
+              <span><i :class="item.icon || 'fas fa-link'" aria-hidden="true"></i> {{ item.name }} · {{ item.url }}</span>
+              <button type="button" class="nx-mini-btn is-danger" title="Remove shortcut" @click="removeServiceShortcut(item)">
+                <i class="fas fa-trash"></i>
+              </button>
             </div>
           </div>
         </section>
@@ -633,6 +618,14 @@ import SearchInput from "./components/SearchInput.vue";
 import SettingToggle from "./components/SettingToggle.vue";
 import DarkMode from "./components/DarkMode.vue";
 import DynamicTheme from "./components/DynamicTheme.vue";
+import PerformanceView from "./components/platform/PerformanceView.vue";
+import ProjectsView from "./components/platform/ProjectsView.vue";
+import FileManagerView from "./components/platform/FileManagerView.vue";
+import MediaView from "./components/platform/MediaView.vue";
+import HostingView from "./components/platform/HostingView.vue";
+import StorageView from "./components/platform/StorageView.vue";
+import ActivityView from "./components/platform/ActivityView.vue";
+import SettingsView from "./components/platform/SettingsView.vue";
 
 import defaultConfig from "./assets/defaults.yml?raw";
 
@@ -661,6 +654,14 @@ export default {
     SettingToggle,
     DarkMode,
     DynamicTheme,
+    PerformanceView,
+    ProjectsView,
+    FileManagerView,
+    MediaView,
+    HostingView,
+    StorageView,
+    ActivityView,
+    SettingsView,
   },
   provide() {
     return {
@@ -707,6 +708,11 @@ export default {
       diagnosisError: null,
       diagnosisMessage: "",
       diagnosisStarting: false,
+      extraServices: [],
+      serviceModal: false,
+      serviceForm: { name: "", url: "", category: "Custom", icon: "fas fa-link", description: "" },
+      serviceError: "",
+      serviceBusy: false,
       settings: {
         compact: Boolean(savedSettings && savedSettings.compact),
       },
@@ -725,33 +731,72 @@ export default {
     navItems() {
       return [
         { id: "dashboard", label: "Dashboard", icon: "fas fa-gauge-high" },
+        { id: "performance", label: "Performance", icon: "fas fa-chart-line" },
+        { id: "projects", label: "Projects", icon: "fas fa-diagram-project" },
+        { id: "files", label: "File Manager", icon: "fas fa-folder-open" },
+        { id: "media", label: "Media Backup", icon: "fas fa-photo-film" },
+        { id: "hosting", label: "Web Hosting", icon: "fas fa-globe" },
         { id: "services", label: "Services", icon: "fas fa-cubes" },
-        { id: "monitoring", label: "Monitoring", icon: "fas fa-chart-line" },
-        { id: "favorites", label: "Favorites", icon: "fas fa-star" },
+        { id: "storage", label: "Storage", icon: "fas fa-hard-drive" },
+        { id: "activity", label: "Activity Logs", icon: "fas fa-clipboard-list" },
       ];
     },
     viewTitle() {
       const titles = {
         dashboard: "Dashboard",
+        performance: "Performance",
+        projects: "Projects",
+        files: "File Manager",
+        media: "Media Backup",
+        hosting: "Web Hosting",
         services: "Services",
-        monitoring: "Monitoring",
-        favorites: "Favorites",
+        storage: "Storage",
+        activity: "Activity Logs",
+        settings: "Settings",
       };
       return titles[this.view] || "Dashboard";
     },
     viewSubtitle() {
       const host = this.config && this.config.title ? this.config.title : "Homelab";
-      const mesh = this.config && this.config.subtitle ? ` · ${this.config.subtitle}` : "";
-      if (this.view === "services") return `All services in ${host}${mesh}`;
-      if (this.view === "monitoring") return `Resource health for ${host}${mesh}`;
-      if (this.view === "favorites") return "Your saved shortcuts";
-      return `Homelab overview · ${host}${mesh}`;
+      const subtitles = {
+        dashboard: `Homelab overview · ${host}`,
+        performance: "CPU and memory monitoring from the host",
+        projects: "Development workspace and source files",
+        files: "Personal documents, archives, images and videos",
+        media: "Private photo and video backup",
+        hosting: "Static website hosting and deployments",
+        services: `All services in ${host}`,
+        storage: "Disk capacity and storage usage",
+        activity: "Recent platform events",
+        settings: "Data, backup and monitoring settings",
+      };
+      return subtitles[this.view] || `Homelab overview · ${host}`;
     },
     showServices() {
-      return this.view !== "monitoring";
+      return this.view === "dashboard" || this.view === "services";
     },
     allServices() {
-      return this.services || [];
+      const groups = this.services || [];
+      if (!this.extraServices.length) return groups;
+      const needle = (this.filter || "").toLowerCase();
+      const customItems = this.extraServices
+        .filter((item) => !needle || (item.name || "").toLowerCase().includes(needle) || (item.url || "").toLowerCase().includes(needle))
+        .map((item) => ({
+          name: item.name,
+          url: item.url,
+          icon: item.icon || "fas fa-link",
+          subtitle: item.description || item.url,
+          category: item.category || "Custom",
+          customId: item.id,
+        }));
+      if (!customItems.length) return groups;
+      const byCategory = {};
+      for (const item of customItems) {
+        const cat = item.category || "Custom";
+        if (!byCategory[cat]) byCategory[cat] = { name: cat, icon: "fas fa-link", items: [] };
+        byCategory[cat].items.push(item);
+      }
+      return [...groups, ...Object.values(byCategory)];
     },
     totalServices() {
       return this.allServices.reduce(
@@ -920,6 +965,7 @@ export default {
   mounted() {
     this.fetchStats();
     this.fetchStatus();
+    this.loadExtraServices();
     this.statsTimer = setInterval(() => {
       if (!document.hidden) this.fetchStats();
     }, 5000);
@@ -954,10 +1000,6 @@ export default {
       return "/";
     },
     setView(view) {
-      if (view === "settings") {
-        this.openSettings();
-        return;
-      }
       this.view = view;
       this.sidebarOpen = false;
       if (typeof window !== "undefined" && view !== "dashboard") {
@@ -967,8 +1009,57 @@ export default {
       }
     },
     openSettings() {
-      this.settingsOpen = true;
+      this.view = "settings";
       this.sidebarOpen = false;
+    },
+    openServiceModal() {
+      this.serviceError = "";
+      this.serviceForm = { name: "", url: "", category: "Custom", icon: "fas fa-link", description: "" };
+      this.serviceModal = true;
+    },
+    async loadExtraServices() {
+      try {
+        const response = await fetch("api/services/extra", { cache: "no-store" });
+        if (!response.ok) return;
+        const data = await response.json();
+        this.extraServices = data.items || [];
+      } catch {
+        // Extra shortcuts are optional; the dashboard still works.
+      }
+    },
+    async addServiceShortcut() {
+      if (this.serviceBusy) return;
+      this.serviceBusy = true;
+      this.serviceError = "";
+      try {
+        const response = await fetch("api/services/extra", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(this.serviceForm),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+        await this.loadExtraServices();
+        await this.fetchStatus();
+        this.serviceForm = { name: "", url: "", category: "Custom", icon: "fas fa-link", description: "" };
+      } catch (error) {
+        this.serviceError = error?.message || String(error);
+      } finally {
+        this.serviceBusy = false;
+      }
+    },
+    async removeServiceShortcut(item) {
+      try {
+        await fetch("api/services/extra/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: item.id }),
+        });
+        await this.loadExtraServices();
+        await this.fetchStatus();
+      } catch (error) {
+        this.serviceError = error?.message || String(error);
+      }
     },
     openDiagnosis(item) {
       if (!item || !item.url) return;
